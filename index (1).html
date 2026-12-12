@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>수어 → 문자 변환기</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--panel2:#172438;--line:#26364d;--muted:#93a4bb;--text:#edf4ff;--mint:#a5d14f;--mint2:#c5ed76;--danger:#ff7777}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#1a2a40 0%,transparent 38%),var(--bg);color:var(--text);font-family:Inter,"Noto Sans KR",system-ui,-apple-system,sans-serif;min-height:100vh}
+    .wrap{max-width:1180px;margin:auto;padding:34px 22px 56px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px}
+    .brand{display:flex;align-items:center;gap:13px}.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(145deg,#d2f58a,#8caf3e);display:grid;place-items:center;color:#17220c;font-size:22px;font-weight:900}
+    h1{font-size:clamp(22px,3vw,30px);margin:0;letter-spacing:-.04em}.sub{margin:5px 0 0;color:var(--muted);font-size:13px}
+    .pill{border:1px solid var(--line);border-radius:999px;padding:8px 12px;color:var(--muted);font-size:12px;white-space:nowrap}.pill b{color:var(--mint2)}
+    .layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(290px,.8fr);gap:18px;align-items:start}
+    .panel{background:linear-gradient(180deg,rgba(23,36,56,.96),rgba(16,27,43,.96));border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 18px 55px #0003}
+    .panel-head{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+    .panel-head h2{font-size:15px;margin:0}.hint{font-size:12px;color:var(--muted)}
+    .camera-stage{position:relative;background:#070d16;aspect-ratio:16/10;min-height:260px;display:grid;place-items:center;overflow:hidden}
+    video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+    canvas.overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+    .camera-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--muted);gap:12px}
+    .camera-empty .cam-icon{font-size:38px;opacity:.8}.camera-empty strong{color:var(--text);font-size:15px}.camera-empty p{max-width:330px;font-size:12px;line-height:1.6;margin:0}
+    .camera-footer{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:13px 18px;background:#0e1827;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+    .live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#65758b;margin-right:7px}.live-dot.on{background:#a5d14f;box-shadow:0 0 10px #a5d14f}
+    .side{display:grid;gap:18px}.section{padding:18px 20px}.section h2{font-size:14px;margin:0 0 14px}
+    .result{background:#0b1422;border:1px solid #2b3c52;border-radius:14px;padding:16px;margin-bottom:14px}
+    .result-label{font-size:11px;color:var(--muted);margin-bottom:8px}.result-word{font-size:27px;font-weight:750;min-height:36px;letter-spacing:-.04em;color:var(--mint2)}
+    .progress{height:5px;background:#26354a;border-radius:99px;overflow:hidden;margin-top:14px}.progress>i{display:block;height:100%;width:0;background:var(--mint);transition:width .08s linear}
+    .finger-row{display:flex;flex-wrap:wrap;gap:7px}.finger{border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-size:11px;color:var(--muted)}.finger.on{border-color:#779a39;color:var(--mint2);background:#a5d14f12}
+    .btns{display:flex;flex-wrap:wrap;gap:8px}.btn{border:1px solid var(--line);background:#1a2a40;color:var(--text);padding:10px 13px;border-radius:10px;font:inherit;font-size:12px;font-weight:650;cursor:pointer;transition:.15s}
+    .btn:hover{border-color:#718b4b;transform:translateY(-1px)}.btn.primary{background:var(--mint);border-color:var(--mint);color:#14200a}.btn.danger{color:#ffaaaa}.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+    .transcript{min-height:112px;background:#0b1422;border:1px solid var(--line);border-radius:12px;padding:13px;font-size:16px;line-height:1.7;word-break:break-word;white-space:pre-wrap}
+    .smallrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 8px;color:var(--muted);font-size:11px}
+    .field{width:100%;border:1px solid var(--line);border-radius:10px;background:#0b1422;color:var(--text);padding:11px 12px;font:inherit;font-size:13px;outline:none}.field:focus{border-color:#a5d14f}
+    .learn-box{display:grid;grid-template-columns:1fr auto;gap:8px}.note{font-size:11px;color:var(--muted);line-height:1.6;margin:10px 0 0}
+    .status{font-size:12px;color:var(--muted);line-height:1.55;min-height:18px}.status.error{color:var(--danger)}.status.good{color:var(--mint2)}
+    .key{display:inline-block;border:1px solid #3b4c62;border-radius:5px;padding:1px 5px;font-size:10px;color:#c4d0df}
+    .footer-note{color:#75869c;font-size:11px;line-height:1.7;margin-top:18px}
+    @media(max-width:820px){.layout{grid-template-columns:1fr}.wrap{padding:22px 14px 40px}.top{align-items:flex-start;flex-direction:column}.pill{white-space:normal}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="logo">手</div><div><h1>수어 → 문자 변환기</h1><p class="sub">손의 랜드마크를 분석해 손동작을 문자로 바꿉니다.</p></div></div>
+    <div class="pill">브라우저 실시간 인식 · <b>MediaPipe</b></div>
+  </header>
+
+  <main class="layout">
+    <section class="panel">
+      <div class="panel-head"><h2>실시간 카메라</h2><span class="hint">손을 화면 중앙에 놓아주세요</span></div>
+      <div class="camera-stage" id="cameraStage">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas class="overlay" id="overlay"></canvas>
+        <div class="camera-empty" id="emptyState"><div class="cam-icon">◎</div><strong>카메라를 시작해 주세요</strong><p>카메라 권한을 허용하면 손의 움직임을 실시간으로 분석합니다. 인식 성능을 위해 밝은 곳에서 손바닥 전체가 보이도록 해주세요.</p></div>
+      </div>
+      <div class="camera-footer"><span><i class="live-dot" id="liveDot"></i><span id="cameraState">카메라 꺼짐</span></span><span id="modelState">인식 모델 대기 중</span></div>
+      <div class="section">
+        <div class="btns">
+          <button class="btn primary" id="startBtn">카메라 시작</button>
+          <button class="btn" id="stopBtn" disabled>카메라 중지</button>
+          <button class="btn" id="toggleIdxBtn">랜드마크 번호 켜기</button>
+        </div>
+        <p class="note">카메라는 시작 버튼을 눌렀을 때만 활성화됩니다. 영상은 이 브라우저 안에서 처리되며 서버로 전송하지 않습니다.</p>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="panel">
+        <div class="section">
+          <h2>현재 인식 결과</h2>
+          <div class="result">
+            <div class="result-label">감지된 동작</div><div class="result-word" id="currentWord">대기 중</div>
+            <div class="progress"><i id="holdBar"></i></div>
+          </div>
+          <div class="smallrow"><span>손가락 상태</span><span id="fingerSummary">손 미감지</span></div>
+          <div class="finger-row" id="fingerStates">
+            <span class="finger">엄지 ○</span><span class="finger">검지 ○</span><span class="finger">중지 ○</span><span class="finger">약지 ○</span><span class="finger">소지 ○</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section">
+          <h2>변환된 문장</h2>
+          <div class="transcript" id="transcript" aria-live="polite"></div>
+          <div class="smallrow"><span>인식된 글자와 단어가 여기에 쌓입니다.</span><span id="charCount">0자</span></div>
+          <div class="btns">
+            <button class="btn" id="spaceBtn">띄어쓰기</button><button class="btn" id="backBtn">한 단어 지우기</button><button class="btn danger" id="clearBtn">전체 삭제</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section">
+          <h2>나만의 손동작 학습</h2>
+          <div class="learn-box"><input class="field" id="learnLabel" maxlength="24" placeholder="저장할 뜻 입력 (예: 반가워요)"><button class="btn primary" id="learnBtn" disabled>현재 손 모양 저장</button></div>
+          <p class="note">손이 인식된 상태에서 뜻을 입력하고 저장하세요. 같은 동작을 여러 각도와 거리에서 등록하면 인식에 도움이 됩니다. 학습 데이터는 이 브라우저에 저장됩니다.</p>
+          <div class="smallrow"><span id="sampleCount">저장된 학습 동작 0개</span><span>k-NN</span></div>
+          <div class="btns"><button class="btn" id="exportBtn">학습 데이터 내보내기</button><button class="btn" id="importBtn">가져오기</button><input type="file" id="importFile" accept="application/json,.json" hidden></div>
+        </div>
+      </section>
+      <section class="panel"><div class="section"><h2>안내</h2><div class="status" id="status">카메라 시작을 누르면 인식 모델을 불러옵니다.</div><p class="note">키보드 단축키: <span class="key">Space</span> 띄어쓰기 · <span class="key">Backspace</span> 지우기 · <span class="key">C</span> 전체 삭제 · <span class="key">I</span> 번호 표시</p></div></section>
+    </aside>
+  </main>
+  <p class="footer-note">주의: 이 프로그램은 원본 Python 코드의 손가락 모양 규칙과 사용자 학습 기능을 웹으로 옮긴 프로토타입입니다. 한국수어 전체를 문장 단위로 번역하는 시스템은 아니며, 등록된 손 모양을 구분하는 방식입니다.</p>
+</div>
+
+<script type="module">
+import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
+const $ = (id) => document.getElementById(id);
+const video = $("video"), overlay = $("overlay"), ctx = overlay.getContext("2d");
+const stage = $("cameraStage");
+const FINGERS = [["엄지",2,3,4],["검지",5,6,8],["중지",9,10,12],["약지",13,14,16],["소지",17,18,20]];
+const HOLD = 25, KNN_THRESH = 1.1, STORAGE_KEY = "ksl_samples_v1";
+const BASE = [
+  ["10001",null,"전화"],["11001",null,"사랑해요"],["11111",null,"안녕하세요"],
+  ["00000",null,"네"],["01000",null,"하나"],["01100",null,"둘"],
+  ["01110",null,"셋"],["01111",null,"넷"],["01001",null,"최고예요"],
+  ["00001",null,"약속"],["11000",null,"나"],["10000","up","좋아요"],["10000","down","싫어요"]
+];
+let landmarker=null, stream=null, raf=0, lastVideoTime=-1, showIdx=false;
+let latestLandmarks=null, samples=[], words=[], candidate=null, holdCount=0, locked=false;
+
+function setStatus(message,type=""){ $("status").textContent=message; $("status").className="status "+type; }
+function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function fingerState(lm){
+  const st=[distance(lm[4],lm[17])>distance(lm[3],lm[17])*1.05 && distance(lm[4],lm[5])>distance(lm[3],lm[5])];
+  for(const [, ,pip,tip] of FINGERS.slice(1)) st.push(distance(lm[tip],lm[0])>distance(lm[pip],lm[0])*1.05);
+  return st;
+}
+function thumbUp(lm){return lm[4].y<lm[3].y && lm[3].y<lm[2].y && lm[4].y<lm[5].y;}
+function thumbDown(lm){return lm[4].y>lm[3].y && lm[3].y>lm[2].y && lm[4].y>lm[5].y;}
+function isOK(lm,st){const s=distance(lm[0],lm[9]);return distance(lm[4],lm[8])<s*.25 && st[2]&&st[3]&&st[4];}
+function toVector(lm){const s=distance(lm[0],lm[9])||1;return lm.flatMap(p=>[(p.x-lm[0].x)/s,(p.y-lm[0].y)/s]);}
+function knn(lm){
+  if(!samples.length)return null;
+  const v=toVector(lm);let best=null,bestD=Infinity;
+  for(const sample of samples){let sum=0;for(let i=0;i<v.length;i++){const d=v[i]-sample.v[i];sum+=d*d;}const d=Math.sqrt(sum);if(d<bestD){bestD=d;best=sample.label;}}
+  return bestD<KNN_THRESH?best:null;
+}
+function classify(lm){
+  const st=fingerState(lm), learned=knn(lm);
+  if(learned)return {word:learned,st};
+  if(isOK(lm,st))return {word:"괜찮아요",st};
+  const key=st.map(x=>x?"1":"0").join("");
+  for(const [pattern,condition,word] of BASE){
+    if(pattern===key && (!condition || (condition==="up"?thumbUp(lm):thumbDown(lm))))return {word,st};
+  }
+  return {word:null,st};
+}
+function renderTranscript(){const value=words.join("");$("transcript").textContent=value;$("charCount").textContent=`${value.length}자`;}
+function renderSamples(){$("sampleCount").textContent=`저장된 학습 동작 ${samples.length}개`;}
+function renderFingers(st){
+  $("fingerStates").innerHTML=FINGERS.map(([name],i)=>`<span class="finger ${st[i]?"on":""}">${name} ${st[i]?"●":"○"}</span>`).join("");
+  $("fingerSummary").textContent=st.filter(Boolean).length+"개 펴짐";
+}
+function drawHand(lm){
+  const w=overlay.width,h=overlay.height;ctx.clearRect(0,0,w,h);
+  const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+  ctx.lineWidth=Math.max(2,w/400);ctx.strokeStyle="#a5d14f";ctx.fillStyle="#e7ffb5";
+  for(const [a,b] of links){ctx.beginPath();ctx.moveTo(lm[a].x*w,lm[a].y*h);ctx.lineTo(lm[b].x*w,lm[b].y*h);ctx.stroke();}
+  lm.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x*w,p.y*h,Math.max(3,w/180),0,Math.PI*2);ctx.fill();if(showIdx){ctx.font=`${Math.max(10,w/55)}px sans-serif`;ctx.fillStyle="#fff";ctx.fillText(String(i),p.x*w+5,p.y*h-5);ctx.fillStyle="#e7ffb5";}});
+}
+function updateHold(word){
+  if(word===null){candidate=null;holdCount=0;locked=false;$("currentWord").textContent="—";$("holdBar").style.width="0%";return;}
+  if(word!==candidate){candidate=word;holdCount=0;locked=false;}
+  if(!locked){holdCount++;if(holdCount>=HOLD){if(words.length && words[words.length-1]!==" ")words.push(" ");words.push(word);locked=true;renderTranscript();}}
+  $("currentWord").textContent=word;
+  $("holdBar").style.width=(locked?100:Math.min(100,holdCount/HOLD*100))+"%";
+}
+function resizeOverlay(){
+  if(!video.videoWidth)return;
+  if(overlay.width!==video.videoWidth||overlay.height!==video.videoHeight){overlay.width=video.videoWidth;overlay.height=video.videoHeight;}
+}
+function loop(){
+  if(!stream)return;
+  if(video.readyState>=2 && video.currentTime!==lastVideoTime && landmarker){
+    lastVideoTime=video.currentTime;resizeOverlay();
+    // Mirror the input frame before inference to match the original Python cv2.flip behavior.
+    const temp=document.createElement("canvas");temp.width=video.videoWidth;temp.height=video.videoHeight;
+    const tctx=temp.getContext("2d");tctx.translate(temp.width,0);tctx.scale(-1,1);tctx.drawImage(video,0,0,temp.width,temp.height);
+    const result=landmarker.detectForVideo(temp,performance.now());
+    if(result.landmarks?.length){
+      latestLandmarks=result.landmarks[0];drawHand(latestLandmarks);
+      const {word,st}=classify(latestLandmarks);renderFingers(st);updateHold(word);
+      $("learnBtn").disabled=false;
+    }else{
+      latestLandmarks=null;ctx.clearRect(0,0,overlay.width,overlay.height);renderFingers([false,false,false,false,false]);$("fingerSummary").textContent="손 미감지";$("learnBtn").disabled=true;updateHold(null);
+    }
+  }
+  raf=requestAnimationFrame(loop);
+}
+async function startCamera(){
+  $("startBtn").disabled=true;setStatus("인식 모델을 불러오는 중입니다...");
+  try{
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error("이 브라우저에서는 카메라 기능을 사용할 수 없습니다. HTTPS 주소로 접속했는지 확인해 주세요.");
+    if(!landmarker){
+      $("modelState").textContent="모델 불러오는 중";
+      const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+      landmarker=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"},runningMode:"VIDEO",numHands:1,minHandDetectionConfidence:.7,minHandPresenceConfidence:.6,minTrackingConfidence:.6});
+      $("modelState").textContent="인식 모델 준비 완료";
+    }
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1280},height:{ideal:720}},audio:false});
+    video.srcObject=stream;await video.play();$("emptyState").style.display="none";
+    $("liveDot").classList.add("on");$("cameraState").textContent="카메라 실행 중";$("stopBtn").disabled=false;
+    setStatus("카메라가 켜졌습니다. 손 모양을 약 1초간 유지해 보세요.","good");
+    lastVideoTime=-1;loop();
+  }catch(err){
+    console.error(err);setStatus(err.message||"카메라를 시작하지 못했습니다. 권한과 연결 상태를 확인해 주세요.","error");
+    $("modelState").textContent="모델/카메라 오류";$("startBtn").disabled=false;
+  }
+}
+function stopCamera(){
+  if(raf)cancelAnimationFrame(raf);raf=0;
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  video.srcObject=null;ctx.clearRect(0,0,overlay.width,overlay.height);$("emptyState").style.display="flex";
+  $("liveDot").classList.remove("on");$("cameraState").textContent="카메라 꺼짐";$("stopBtn").disabled=true;$("startBtn").disabled=false;
+  $("learnBtn").disabled=true;latestLandmarks=null;updateHold(null);$("currentWord").textContent="대기 중";
+  setStatus("카메라가 중지되었습니다.");
+}
+function addSpace(){if(words.length&&words[words.length-1]!==" ")words.push(" ");renderTranscript();}
+function backspace(){while(words.length&&words[words.length-1]===" ")words.pop();if(words.length)words.pop();renderTranscript();}
+function clearWords(){words=[];renderTranscript();}
+function saveSample(){
+  const label=$("learnLabel").value.trim();if(!latestLandmarks){setStatus("먼저 카메라에서 손을 인식시켜 주세요.","error");return;}
+  if(!label){setStatus("저장할 뜻을 입력해 주세요.","error");$("learnLabel").focus();return;}
+  samples.push({label,v:toVector(latestLandmarks)});localStorage.setItem(STORAGE_KEY,JSON.stringify(samples));$("learnLabel").value="";renderSamples();setStatus(`'${label}' 동작을 저장했습니다.`,"good");
+}
+function exportSamples(){
+  const blob=new Blob([JSON.stringify(samples,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="ksl_samples.json";a.click();URL.revokeObjectURL(url);
+}
+function importSamples(file){
+  const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!Array.isArray(data)||data.some(x=>typeof x.label!=="string"||!Array.isArray(x.v)||x.v.length!==42))throw new Error("올바른 학습 데이터 형식이 아닙니다.");samples=data;localStorage.setItem(STORAGE_KEY,JSON.stringify(samples));renderSamples();setStatus(`${samples.length}개의 학습 동작을 가져왔습니다.`,"good");}catch(e){setStatus(e.message,"error");}};reader.readAsText(file);
+}
+try{const stored=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");if(Array.isArray(stored))samples=stored.filter(x=>x&&typeof x.label==="string"&&Array.isArray(x.v)&&x.v.length===42);}catch(e){samples=[];}
+renderSamples();renderTranscript();
+$("startBtn").addEventListener("click",startCamera);$("stopBtn").addEventListener("click",stopCamera);
+$("toggleIdxBtn").addEventListener("click",()=>{showIdx=!showIdx;$("toggleIdxBtn").textContent=showIdx?"랜드마크 번호 끄기":"랜드마크 번호 켜기";});
+$("spaceBtn").addEventListener("click",addSpace);$("backBtn").addEventListener("click",backspace);$("clearBtn").addEventListener("click",clearWords);
+$("learnBtn").addEventListener("click",saveSample);$("exportBtn").addEventListener("click",exportSamples);
+$("importBtn").addEventListener("click",()=>$("importFile").click());$("importFile").addEventListener("change",e=>{if(e.target.files[0])importSamples(e.target.files[0]);e.target.value="";});
+window.addEventListener("keydown",e=>{
+  if(["INPUT","TEXTAREA"].includes(document.activeElement?.tagName))return;
+  if(e.code==="Space"){e.preventDefault();addSpace();}else if(e.key==="Backspace"){e.preventDefault();backspace();}
+  else if(e.key.toLowerCase()==="c")clearWords();else if(e.key.toLowerCase()==="i"){$("toggleIdxBtn").click();}
+});
+window.addEventListener("beforeunload",stopCamera);
+</script>
+</body>
+</html>
